@@ -1,8 +1,8 @@
 "use client";
 
 import { FAIcon, IonIcon, OcticonIcon } from "@/components/Icons";
+import Header from "@/components/Header";
 import { useTheme } from "@/theme/ThemeProvider";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -75,35 +75,8 @@ export default function JoinRoomPage() {
       className="min-h-screen flex flex-col"
       style={{ backgroundColor: colors.surface }}
     >
-      {/* ─── HEADER ─── */}
-      <header
-        className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md"
-        style={{ backgroundColor: `${colors.surface}CC` }}
-      >
-        <div className="w-full h-16 px-4 md:px-8 lg:px-14 flex items-center justify-between gap-6">
-          {/* Brand Wordmark */}
-          <Image
-            src="/logo/Horizontal Header.png"
-            width={180}
-            height={36}
-            alt="SWIPEFLIX"
-            className="w-[160px] h-8 lg:w-[180px] lg:h-9 object-contain"
-          />
-          
-          {/* <span
-            className="uppercase font-bold"
-            style={{
-              fontFamily: typography.headlineLg.fontFamily,
-              color: colors.primaryContainer,
-              fontSize: 30,
-              letterSpacing: "2px",
-              lineHeight: "36px",
-            }}
-          >
-            SWIPEFLIX
-          </span> */}
-
-          {/* Help & Info Trigger */}
+      <Header
+        rightActions={
           <button
             type="button"
             onClick={openHelp}
@@ -122,8 +95,8 @@ export default function JoinRoomPage() {
               ?
             </span>
           </button>
-        </div>
-      </header>
+        }
+      />
 
       {/* ─── MAIN CONTENT ─── */}
       <main className="flex-1 w-full max-w-[448px] lg:max-w-[1080px] mx-auto px-4 md:px-8 lg:px-14 pt-[72px] pb-6 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,480px)] lg:grid-rows-[auto_auto] lg:items-center lg:content-center lg:gap-x-6 lg:gap-y-6 lg:pt-20 lg:pb-8">

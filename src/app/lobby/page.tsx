@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CopyLinkToast from "@/components/CopyLinkToast";
+import Header from "@/components/Header";
 import { IonIcon, MaterialIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -75,32 +76,9 @@ function LobbyContent() {
 
   return (
     <div className="min-h-screen w-full" style={{ backgroundColor: colors.surface }}>
-      {/* ─── UNIVERSAL TOP HEADER ─── */}
-      <header
-        className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md"
-        style={{
-          backgroundColor: "rgba(17, 19, 25, 0.92)",
-          borderBottomColor: colors.surfaceContainerHighest + "66",
-        }}
-      >
-        <div className="h-16 max-w-[448px] lg:max-w-[1200px] w-full mx-auto px-4 flex items-center justify-between">
-          {/* Brand Wordmark */}
-          <div className="flex items-center">
-            <span
-              className="text-[28px] font-bold uppercase"
-              style={{
-                fontFamily: typography.headlineLg.fontFamily,
-                color: colors.primaryContainer,
-                letterSpacing: "2px",
-                lineHeight: "32px",
-              }}
-            >
-              SWIPEFLIX
-            </span>
-          </div>
-
-          {/* Header Right Actions */}
-          <div className="flex items-center gap-2">
+      <Header
+        rightActions={
+          <>
             {/* Copy Room Pill */}
             <button
               type="button"
@@ -166,9 +144,9 @@ function LobbyContent() {
                 color="rgba(255, 255, 255, 0.7)"
               />
             </button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* ─── MAIN CONTENT ─── */}
       <main className="w-full overflow-y-auto px-4 pt-[76px] pb-6 lg:min-h-screen lg:flex lg:flex-col lg:justify-center">

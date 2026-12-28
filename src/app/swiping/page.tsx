@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Header from "@/components/Header";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MaterialIcon } from "@/components/Icons";
 
@@ -349,36 +350,21 @@ function SwipingContent() {
       className="h-screen h-dvh flex flex-col overflow-hidden"
       style={{ backgroundColor: colors.surface }}
     >
-      {/* ─── HEADER ─── */}
-      <header
-        className="z-50 border-b shrink-0"
-        style={{
-          backgroundColor: "rgba(18,20,20,0.95)",
-          borderBottomColor: "rgba(52,53,53,0.4)",
-        }}
-      >
-        <div className="h-16 w-full max-w-[448px] lg:max-w-[1200px] mx-auto px-4 flex items-center justify-between gap-2">
+      <Header
+        fixed={false}
+        leftActions={
           <button
             type="button"
             onClick={goToLobby}
             aria-label="Back to lobby"
-            className="cursor-pointer transition-opacity hover:opacity-85 active:opacity-75"
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+            style={{ backgroundColor: colors.surfaceContainer }}
           >
-            <span
-              className="uppercase block"
-              style={{
-                fontFamily: bebas,
-                color: colors.primaryContainer,
-                fontSize: 30,
-                lineHeight: "32px",
-                letterSpacing: "2px",
-              }}
-            >
-              SWIPEFLIX
-            </span>
+            <MaterialIcon name="arrow_back" size={20} color={colors.onSurface} />
           </button>
-
-          <div className="flex items-center gap-2 shrink min-w-0">
+        }
+        rightActions={
+          <>
             <button
               type="button"
               onClick={copyRoom}
@@ -468,9 +454,9 @@ function SwipingContent() {
                 {userInitial}
               </span>
             </div>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* ─── MAIN ─── */}
       <main
