@@ -1,7 +1,7 @@
 "use client";
 
-import { IonIcon, MaterialIcon, OcticonIcon } from "@/components/Icons";
 import Header from "@/components/Header";
+import { IonIcon, MaterialIcon, OcticonIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
@@ -272,20 +272,6 @@ export default function JoinRoomPage() {
                       <span>Join Room</span>
                       <IonIcon name="arrow-forward" size={18} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setCode(makeRoomCode())}
-                      className="flex items-center justify-center gap-1 rounded-lg px-4 py-4 uppercase hover:opacity-90"
-                      style={{
-                        backgroundColor: colors.surfaceContainerHigh,
-                        color: colors.secondary,
-                        fontFamily: typography.labelSm.fontFamily,
-                        fontSize: 10,
-                      }}
-                    >
-                      <MaterialIcon name="shuffle" size={16} />
-                      Randomize
-                    </button>
                   </div>
                 </form>
 
@@ -317,12 +303,6 @@ export default function JoinRoomPage() {
                     style={{ color: colors.secondary, fontFamily: typography.labelMd.fontFamily, fontSize: 12, letterSpacing: "0.08em" }}
                   >
                     Room Director
-                  </span>
-                  <span
-                    className="rounded px-2 py-1 uppercase"
-                    style={{ backgroundColor: colors.surfaceContainerHighest, color: colors.secondary, fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}
-                  >
-                    Master Control
                   </span>
                 </div>
                 <h2
