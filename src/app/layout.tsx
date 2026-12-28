@@ -1,6 +1,6 @@
-import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Space_Grotesk, Inter } from "next/font/google";
 import { ThemeProvider } from "@/theme/ThemeProvider";
+import type { Metadata, Viewport } from "next";
+import { Bebas_Neue, Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const bebasNeue = Bebas_Neue({
@@ -28,7 +28,23 @@ export const metadata: Metadata = {
   title: "SwipeFlix – Match & Watch",
   description: "Swipe movies together with friends. When everyone swipes right, it's a match!",
   icons: {
-    icon: "/favicon.png",
+    icon: [
+    {
+        url: "/logo/Favicon 16x16.png",
+        sizes: "16x16",
+        type: "image/png",
+      },
+      {
+        url: "/logo/Favicon 32x32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        url: "/logo/Favicon 48x48.png",
+        sizes: "48x48",
+        type: "image/png",
+      },
+    ]
   },
 };
 
