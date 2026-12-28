@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useTheme } from "@/theme/ThemeProvider";
 import { FAIcon, IonIcon, OcticonIcon } from "@/components/Icons";
+import { useTheme } from "@/theme/ThemeProvider";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 const HELP_STEPS = [
   {
@@ -79,9 +80,17 @@ export default function JoinRoomPage() {
         className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md"
         style={{ backgroundColor: `${colors.surface}CC` }}
       >
-        <div className="max-w-[448px] lg:max-w-[1200px] mx-auto w-full h-16 px-4 flex items-center justify-between gap-3">
+        <div className="w-full h-16 px-4 md:px-8 lg:px-14 flex items-center justify-between gap-6">
           {/* Brand Wordmark */}
-          <span
+          <Image
+            src="/logo/Horizontal Header.png"
+            width={180}
+            height={36}
+            alt="SWIPEFLIX"
+            className="w-[160px] h-8 lg:w-[180px] lg:h-9 object-contain"
+          />
+          
+          {/* <span
             className="uppercase font-bold"
             style={{
               fontFamily: typography.headlineLg.fontFamily,
@@ -92,7 +101,7 @@ export default function JoinRoomPage() {
             }}
           >
             SWIPEFLIX
-          </span>
+          </span> */}
 
           {/* Help & Info Trigger */}
           <button
@@ -117,7 +126,7 @@ export default function JoinRoomPage() {
       </header>
 
       {/* ─── MAIN CONTENT ─── */}
-      <main className="flex-1 w-full max-w-[448px] lg:max-w-[1080px] mx-auto px-4 pt-[72px] pb-6 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,480px)] lg:grid-rows-[auto_auto] lg:items-center lg:content-center lg:gap-x-16 lg:gap-y-6 lg:px-8 lg:pt-20 lg:pb-8">
+      <main className="flex-1 w-full max-w-[448px] lg:max-w-[1080px] mx-auto px-4 md:px-8 lg:px-14 pt-[72px] pb-6 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,480px)] lg:grid-rows-[auto_auto] lg:items-center lg:content-center lg:gap-x-6 lg:gap-y-6 lg:pt-20 lg:pb-8">
         {/* ─── Title Section ─── */}
         <div className="flex flex-col items-center mt-2 lg:col-start-1 lg:row-start-1 lg:items-start lg:mt-0">
           {/* Badge pill */}

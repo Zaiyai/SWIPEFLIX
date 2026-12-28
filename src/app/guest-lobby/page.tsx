@@ -2,11 +2,11 @@
 // Route: /guest-lobby
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import CopyLinkToast from "@/components/CopyLinkToast";
 import { IonIcon, MaterialIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useState } from "react";
 
 interface Player {
   name: string;
@@ -75,7 +75,8 @@ function GuestLobbyContent() {
         <div className="h-16 max-w-[448px] lg:max-w-[1200px] w-full mx-auto px-4 flex items-center justify-between">
           {/* Brand Wordmark */}
           <div className="flex items-center">
-            <span
+            
+            {/* <span
               className="font-bold uppercase"
               style={{
                 fontFamily: typography.headlineLg.fontFamily,
@@ -86,7 +87,7 @@ function GuestLobbyContent() {
               }}
             >
               SWIPEFLIX
-            </span>
+            </span> */}
           </div>
 
           {/* Header Right Actions */}
