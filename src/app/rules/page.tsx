@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import Header from "@/components/Header";
 import { IonIcon, MaterialIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -126,50 +127,23 @@ function RulesContent() {
       className="min-h-screen flex flex-col"
       style={{ backgroundColor: colors.surface }}
     >
-      {/* ─── UNIVERSAL APP HEADER ─── */}
-      <header
-        className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md"
-        style={{
-          backgroundColor: "rgba(17, 19, 25, 0.92)",
-          borderBottomColor: colors.surfaceContainerHighest + "66",
-        }}
-      >
-        <div className="h-16 max-w-[440px] lg:max-w-[1200px] w-full mx-auto px-4 flex items-center justify-between">
-          {/* Header Left: Back Button + Brand Wordmark */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={navigateBackToLobby}
-              className="w-10 h-10 rounded-full flex items-center justify-center border mr-[2px] transition-all active:opacity-80 active:scale-[0.92]"
-              style={{
-                backgroundColor: colors.surfaceContainer,
-                borderColor: colors.surfaceContainerHighest,
-              }}
-              aria-label="Back"
-            >
-              <MaterialIcon name="arrow_back" size={20} color="#ffffff" />
-            </button>
-
-            <button
-              type="button"
-              onClick={navigateBackToLobby}
-              className="text-left transition-opacity hover:opacity-90"
-            >
-              <span
-                className="text-[26px] leading-none block"
-                style={{
-                  fontFamily: typography.headlineLg.fontFamily,
-                  color: colors.primaryContainer,
-                  letterSpacing: "1.5px",
-                }}
-              >
-                SWIPEFLIX
-              </span>
-            </button>
-          </div>
-
-          {/* Header Right Actions */}
-          <div className="flex items-center gap-2">
+      <Header
+        leftActions={
+          <button
+            type="button"
+            onClick={navigateBackToLobby}
+            className="w-10 h-10 rounded-full flex items-center justify-center border mr-[2px] transition-all active:opacity-80 active:scale-[0.92]"
+            style={{
+              backgroundColor: colors.surfaceContainer,
+              borderColor: colors.surfaceContainerHighest,
+            }}
+            aria-label="Back"
+          >
+            <MaterialIcon name="arrow_back" size={20} color="#ffffff" />
+          </button>
+        }
+        rightActions={
+          <>
             {/* Copy Room Pill */}
             <button
               type="button"
@@ -233,9 +207,9 @@ function RulesContent() {
                 {userInitial}
               </span>
             </div>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* ─── MAIN CONTENT ─── */}
       <main className="flex-1 flex flex-col items-center pt-[80px] pb-6 overflow-y-auto">

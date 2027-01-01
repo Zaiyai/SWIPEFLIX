@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Header from "@/components/Header";
 import { MaterialIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
 
@@ -105,41 +106,24 @@ function ResultsContent() {
       className="min-h-screen flex flex-col overflow-x-hidden"
       style={{ backgroundColor: colors.surface }}
     >
-      {/* ─── TOP NAVIGATION BAR ─── */}
-      <header
-        className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md"
-        style={{
-          backgroundColor: "rgba(18,20,20,0.95)",
-          borderBottomColor: "rgba(34,34,34,0.8)",
-        }}
-      >
-        <div className="h-16 w-full max-w-[448px] lg:max-w-[1200px] mx-auto px-4 flex items-center justify-between gap-2">
+      <Header
+        leftActions={
           <button
             type="button"
             onClick={goToLobby}
             aria-label="Back to lobby"
-            className="flex items-center gap-[6px] shrink-0 cursor-pointer bg-transparent border-0 p-0"
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+            style={{ backgroundColor: colors.surfaceContainer }}
           >
             <MaterialIcon
-              name="movie"
-              size={26}
-              color={colors.primaryContainer}
+              name="arrow_back"
+              size={20}
+              color={colors.onSurface}
             />
-            <span
-              className="uppercase font-bold"
-              style={{
-                fontFamily: bebas,
-                color: colors.primaryContainer,
-                fontSize: 28,
-                lineHeight: "32px",
-                letterSpacing: "2px",
-              }}
-            >
-              SWIPEFLIX
-            </span>
           </button>
-
-          <div className="flex items-center gap-2 shrink min-w-0">
+        }
+        rightActions={
+          <>
             <div
               className="min-h-[38px] px-3 py-1 rounded-full flex items-center gap-[6px] border shrink min-w-0"
               style={{
@@ -188,9 +172,9 @@ function ResultsContent() {
                 {TOTAL_PLAYERS}/{TOTAL_PLAYERS}
               </span>
             </div>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* ─── MAIN CONTENT ─── */}
       <main className="flex-1 overflow-y-auto px-4 pt-[84px] pb-10">

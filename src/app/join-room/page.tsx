@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Header from "@/components/Header";
+import { IonIcon, MaterialIcon, OcticonIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
-import { FAIcon, IonIcon, OcticonIcon } from "@/components/Icons";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
 
 const HELP_STEPS = [
   {
@@ -20,6 +21,8 @@ const HELP_STEPS = [
   },
 ];
 
+const makeRoomCode = () => `FLIX-${Math.floor(1000 + Math.random() * 9000)}`;
+
 export default function JoinRoomPage() {
   const router = useRouter();
   const { colors, typography } = useTheme();
@@ -27,8 +30,9 @@ export default function JoinRoomPage() {
   const [code, setCode] = useState("");
   const [nick, setNick] = useState("");
   const [showHelp, setShowHelp] = useState(false);
-
-  const initialChar = (nick.trim().charAt(0) || "?").toUpperCase();
+  const [showCreate, setShowCreate] = useState(false);
+  const [createdCode, setCreatedCode] = useState("FLIX-9102");
+  const [copied, setCopied] = useState(false);
 
   const handleJoin = (targetCode?: string) => {
     const cleanCode = (targetCode ?? code).trim().toUpperCase();
@@ -37,13 +41,17 @@ export default function JoinRoomPage() {
       code: cleanCode,
       nick: nick.trim() || "Guest Explorer",
     });
-    // Joiners land in the guest lobby (host-only controls hidden)
     router.push(`/guest-lobby?${qs.toString()}`);
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    handleJoin();
   };
 
   const handlePaste = async () => {
     try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+      if (navigator.clipboard?.readText) {
         const text = await navigator.clipboard.readText();
         const cleaned = text.trim().toUpperCase();
         if (cleaned) {
@@ -52,537 +60,383 @@ export default function JoinRoomPage() {
         }
       }
     } catch {
-      // Clipboard access denied or unavailable; fall back to sample code
+      // Clipboard access is optional; leave the code unchanged when unavailable.
     }
     setCode("FLIX-8429");
   };
 
-  const handleCreateRoom = () => {
-    const newCode = "FLIX-" + Math.floor(1000 + Math.random() * 9000);
+  const openCreate = () => {
+    setCreatedCode(makeRoomCode());
+    setCopied(false);
+    setShowCreate(true);
+  };
+
+  const closeCreate = () => setShowCreate(false);
+
+  const copyCreatedLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(`https://swipeflix.app/party/${createdCode}`);
+    } catch {
+      // Copy may be blocked by browser permissions; the code remains selectable.
+    }
+    setCopied(true);
+  };
+
+  const launchCreatedRoom = () => {
     const qs = new URLSearchParams({
-      code: newCode,
+      code: createdCode,
       nick: nick.trim() || "Guest Explorer",
     });
     router.push(`/lobby?${qs.toString()}`);
   };
 
-  const openHelp = () => setShowHelp(true);
-  const closeHelp = () => setShowHelp(false);
+  const fieldStyle = {
+    backgroundColor: colors.surfaceContainerHigh,
+    borderColor: `${colors.outlineVariant}80`,
+    color: colors.onSurface,
+  };
 
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: colors.surface }}
-    >
-      {/* ─── HEADER ─── */}
-      <header
-        className="fixed top-0 left-0 right-0 z-50 backdrop-blur-md"
-        style={{ backgroundColor: `${colors.surface}CC` }}
-      >
-        <div className="max-w-[448px] lg:max-w-[1200px] mx-auto w-full h-16 px-4 flex items-center justify-between gap-3">
-          {/* Brand Wordmark */}
-          <span
-            className="uppercase font-bold"
-            style={{
-              fontFamily: typography.headlineLg.fontFamily,
-              color: colors.primaryContainer,
-              fontSize: 30,
-              letterSpacing: "2px",
-              lineHeight: "36px",
-            }}
-          >
-            SWIPEFLIX
-          </span>
-
-          {/* Help & Info Trigger */}
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: colors.surface }}>
+      <Header
+        rightActions={
           <button
             type="button"
-            onClick={openHelp}
-            className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-opacity hover:opacity-90 active:opacity-80"
+            onClick={() => setShowHelp(true)}
+            className="w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-opacity hover:opacity-90"
             style={{ backgroundColor: `${colors.surfaceContainerHigh}99` }}
-            aria-label="Help & Info"
+            aria-label="Help and information"
           >
             <span
               style={{
                 color: colors.onSurfaceVariant,
-                fontSize: 20,
-                fontWeight: 600,
-                lineHeight: "24px",
+                fontFamily: typography.labelMd.fontFamily,
+                fontSize: 18,
+                fontWeight: 700,
               }}
             >
               ?
             </span>
           </button>
-        </div>
-      </header>
+        }
+      />
 
-      {/* ─── MAIN CONTENT ─── */}
-      <main className="flex-1 w-full max-w-[448px] lg:max-w-[1080px] mx-auto px-4 pt-[72px] pb-6 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,480px)] lg:grid-rows-[auto_auto] lg:items-center lg:content-center lg:gap-x-16 lg:gap-y-6 lg:px-8 lg:pt-20 lg:pb-8">
-        {/* ─── Title Section ─── */}
-        <div className="flex flex-col items-center mt-2 lg:col-start-1 lg:row-start-1 lg:items-start lg:mt-0">
-          {/* Badge pill */}
-          <div
-            className="px-[10px] py-[2px] rounded-full mb-2"
-            style={{ backgroundColor: colors.surfaceContainerHigh }}
-          >
-            <span
-              className="uppercase font-bold block"
-              style={{
-                color: colors.primaryContainer,
-                fontFamily: typography.labelMd.fontFamily,
-                fontSize: 12,
-                letterSpacing: "1.2px",
-                lineHeight: "16px",
-              }}
-            >
-              MATCH &amp; WATCH
-            </span>
-          </div>
-
-          {/* Headline */}
-          <h1
-            className="uppercase text-white"
-            style={{
-              fontFamily: typography.headlineLg.fontFamily,
-              fontSize: 36,
-              letterSpacing: "1.5px",
-              lineHeight: "42px",
-            }}
-          >
-            JOIN SESSION
-          </h1>
-
-          {/* Subtitle */}
-          <p
-            className="text-center mt-1 max-w-[260px] lg:max-w-[380px] lg:text-left"
-            style={{
-              color: "rgba(255,255,255,0.6)",
-              fontSize: 12,
-              lineHeight: "16px",
-            }}
-          >
-            Enter your party room code to start swiping movies together.
-          </p>
-        </div>
-
-        {/* ─── Avatar Section ─── */}
-        <div className="flex flex-col items-center -my-1 lg:col-start-1 lg:row-start-2 lg:items-center">
-          <div
-            className="relative w-16 h-16 lg:w-20 lg:h-20 rounded-full border-2 flex items-center justify-center"
-            style={{
-              backgroundColor: colors.surfaceContainerHigh,
-              borderColor: `${colors.primaryContainer}80`,
-            }}
-          >
-            <span
-              className="font-bold text-[24px] lg:text-[32px] leading-7 lg:leading-9"
-              style={{
-                color: colors.primaryContainer,
-                fontFamily: typography.labelMd.fontFamily,
-              }}
-            >
-              {initialChar}
-            </span>
-            {/* Face badge */}
-            <div
-              className="absolute -bottom-1 -right-1 w-5 h-5 lg:w-6 lg:h-6 rounded-full flex items-center justify-center"
-              style={{ backgroundColor: colors.primaryContainer }}
-            >
-              <span
-                className="text-[12px] lg:text-[14px] leading-none"
-                style={{ color: "#ffffff" }}
-              >
-                ☺
-              </span>
-            </div>
-          </div>
-          <span
-            className="mt-1 font-medium"
-            style={{
-              fontFamily: typography.labelMd.fontFamily,
-              color: "rgba(255,255,255,0.7)",
-              fontSize: 12,
-              letterSpacing: "0.6px",
-              lineHeight: "16px",
-            }}
-          >
-            {nick.trim() || "Guest Explorer"}
-          </span>
-        </div>
-
-        {/* ─── Form Card ─── */}
+      <main className="relative flex-1 w-full overflow-hidden pt-16">
         <div
-          className="rounded-xl p-4 border flex flex-col gap-[14px] lg:col-start-2 lg:row-start-1"
-          style={{
-            backgroundColor: colors.surfaceContainerLow,
-            borderColor: `${colors.outlineVariant}4D`,
-          }}
-        >
-          {/* Room Code Field */}
-          <div>
-            <div className="flex justify-between items-center mb-[6px]">
-              <label
-                htmlFor="room-code-input"
-                className="uppercase font-bold"
-                style={{
-                  fontFamily: typography.labelMd.fontFamily,
-                  fontSize: 12,
-                  letterSpacing: "1.2px",
-                  color: "rgba(255,255,255,0.7)",
-                  lineHeight: "16px",
-                }}
-              >
-                ROOM CODE
-              </label>
-              <button
-                type="button"
-                onClick={handlePaste}
-                className="flex items-center gap-1 cursor-pointer hover:opacity-85 active:opacity-75 transition-opacity"
-              >
-                <OcticonIcon
-                  name="paste"
-                  size={16}
-                  color={colors.primaryContainer}
-                />
-                <span
-                  className="font-bold"
-                  style={{
-                    color: colors.primaryContainer,
-                    fontSize: 12,
-                    lineHeight: "16px",
-                  }}
-                >
-                  Paste Code
-                </span>
-              </button>
-            </div>
-            <div className="relative">
-              <input
-                id="room-code-input"
-                type="text"
-                maxLength={9}
-                placeholder="FLIX-8429"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                className="w-full border rounded-xl px-[14px] py-[10px] text-center uppercase outline-none focus:border-white/40 placeholder:text-white/30"
-                style={{
-                  backgroundColor: colors.surfaceContainerHighest,
-                  borderColor: `${colors.outlineVariant}80`,
-                  color: "#ffffff",
-                  fontFamily: typography.labelMd.fontFamily,
-                  fontSize: 18,
-                  fontWeight: 700,
-                  letterSpacing: "3px",
-                  lineHeight: "24px",
-                }}
-              />
-            </div>
-          </div>
+          className="pointer-events-none absolute -top-32 left-1/2 h-[340px] w-[720px] -translate-x-1/2 rounded-full blur-[130px]"
+          style={{ backgroundColor: `${colors.primaryContainer}26` }}
+        />
+        <div
+          className="pointer-events-none absolute top-1/3 -left-48 h-[400px] w-[400px] rounded-full blur-[100px]"
+          style={{ backgroundColor: `${colors.surfaceContainerHigh}66` }}
+        />
 
-          {/* Nickname Field */}
-          <div>
-            <div className="flex justify-between items-center mb-[6px]">
-              <label
-                htmlFor="nickname-input"
-                className="uppercase font-bold"
-                style={{
-                  fontFamily: typography.labelMd.fontFamily,
-                  fontSize: 12,
-                  letterSpacing: "1.2px",
-                  color: "rgba(255,255,255,0.7)",
-                  lineHeight: "16px",
-                }}
-              >
-                YOUR NICKNAME
-              </label>
-              <span
-                style={{
-                  fontSize: 12,
-                  color: "rgba(255,255,255,0.5)",
-                  lineHeight: "16px",
-                }}
-              >
-                {nick.length}/12
-              </span>
-            </div>
-            <input
-              id="nickname-input"
-              type="text"
-              maxLength={12}
-              placeholder="e.g. CinemaLover"
-              value={nick}
-              onChange={(e) => setNick(e.target.value)}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className="w-full border rounded-xl px-[14px] py-[10px] outline-none focus:border-white/40 placeholder:text-white/40"
-              style={{
-                backgroundColor: colors.surfaceContainerHighest,
-                borderColor: `${colors.outlineVariant}80`,
-                color: "#ffffff",
-                fontSize: 14,
-                lineHeight: "20px",
-              }}
-            />
-          </div>
-
-          {/* Recent Room Pill */}
-          <div
-            className="flex items-center justify-between p-2 rounded-xl border"
-            style={{
-              backgroundColor: colors.surfaceContainer,
-              borderColor: `${colors.outlineVariant}33`,
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <FAIcon
-                name="clock-rotate-left"
-                size={16}
-                color={colors.primaryContainer}
+        <div className="relative z-10 mx-auto flex w-full max-w-[1152px] flex-col px-4 pb-8 pt-10 md:px-8 lg:px-14 lg:pt-14">
+          <div className="grid items-stretch gap-6 lg:grid-cols-12">
+            <section
+              className="group relative overflow-hidden rounded-xl p-6 text-center shadow-xl md:p-8 lg:col-span-7 lg:p-10"
+              style={{ backgroundColor: colors.surfaceContainerLow }}
+            >
+              <div
+                className="pointer-events-none absolute right-0 top-0 h-80 w-80 rounded-full blur-3xl"
+                style={{ backgroundColor: `${colors.primaryContainer}1A` }}
               />
-              <div className="flex flex-col">
-                <span
-                  className="font-semibold text-white"
+              <div className="relative flex h-full flex-col justify-center">
+                <h1
+                  className="mb-2 uppercase"
                   style={{
-                    fontSize: 12,
-                    lineHeight: "16px",
+                    color: colors.onSurface,
+                    fontFamily: typography.displayHeroMobile.fontFamily,
+                    fontSize: "clamp(44px, 6vw, 72px)",
+                    lineHeight: "0.95",
+                    letterSpacing: "0.04em",
                   }}
                 >
-                  Recent Room
-                </span>
-                <span
+                  Join a Watch Party
+                </h1>
+                <p
+                  className="mx-auto mb-7 max-w-lg"
                   style={{
-                    fontSize: 11,
-                    color: "rgba(255,255,255,0.6)",
-                    lineHeight: "14px",
+                    color: colors.secondary,
+                    fontFamily: typography.bodyMd.fontFamily,
+                    fontSize: 14,
+                    lineHeight: "20px",
                   }}
                 >
-                  FLIX-8429 • Movie Night
-                </span>
+                  Enter your shared party ticket or passkey to stream instantly in sync with your friends.
+                </p>
+
+                <form onSubmit={handleSubmit} className="space-y-4 text-left">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="room-code-input"
+                        className="uppercase"
+                        style={{
+                          color: colors.onSurface,
+                          fontFamily: typography.labelMd.fontFamily,
+                          fontSize: 12,
+                          letterSpacing: "0.06em",
+                        }}
+                      >
+                        Room Passcode <span style={{ color: colors.primaryContainer }}>*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handlePaste}
+                        className="flex items-center gap-1 hover:opacity-80"
+                        style={{ color: colors.primaryContainer }}
+                      >
+                        <OcticonIcon name="paste" size={16} />
+                        <span style={{ fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}>Paste</span>
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <MaterialIcon
+                        name="key"
+                        size={20}
+                        color={colors.secondary}
+                        className="absolute left-4 top-1/2 -translate-y-1/2"
+                      />
+                      <input
+                        id="room-code-input"
+                        type="text"
+                        maxLength={9}
+                        required
+                        placeholder="FLIX-0000"
+                        value={code}
+                        onChange={(event) => setCode(event.target.value.toUpperCase())}
+                        className="w-full rounded-lg border py-4 pl-12 pr-4 uppercase outline-none transition-all focus:border-white/40"
+                        style={{
+                          ...fieldStyle,
+                          fontFamily: typography.headlineSm.fontFamily,
+                          fontSize: 18,
+                          letterSpacing: "0.15em",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="nickname-input"
+                        className="uppercase"
+                        style={{
+                          color: colors.onSurface,
+                          fontFamily: typography.labelMd.fontFamily,
+                          fontSize: 12,
+                          letterSpacing: "0.06em",
+                        }}
+                      >
+                        Display Alias <span style={{ color: colors.primaryContainer }}>*</span>
+                      </label>
+                      <span style={{ color: colors.secondary, fontSize: 12 }}>
+                        {nick.length}/12
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <MaterialIcon
+                        name="badge"
+                        size={20}
+                        color={colors.secondary}
+                        className="absolute left-4 top-1/2 -translate-y-1/2"
+                      />
+                      <input
+                        id="nickname-input"
+                        type="text"
+                        maxLength={12}
+                        required
+                        placeholder="e.g. Alex"
+                        value={nick}
+                        onChange={(event) => setNick(event.target.value)}
+                        className="w-full rounded-lg border py-4 pl-12 pr-4 outline-none transition-all focus:border-white/40"
+                        style={{ ...fieldStyle, fontFamily: typography.bodyLg.fontFamily, fontSize: 16 }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row">
+                    <button
+                      type="submit"
+                      className="btn-press flex flex-1 items-center justify-center gap-2 rounded-lg px-8 py-4 uppercase"
+                      style={{
+                        backgroundColor: colors.primaryContainer,
+                        color: colors.onPrimaryContainer,
+                        boxShadow: "0 0 24px rgba(229,9,20,0.4)",
+                        fontFamily: typography.labelMd.fontFamily,
+                        fontSize: 12,
+                        letterSpacing: "0.06em",
+                      }}
+                    >
+                      <span>Join Room</span>
+                      <IonIcon name="arrow-forward" size={18} />
+                    </button>
+                  </div>
+                </form>
+
+                <button
+                  type="button"
+                  onClick={() => handleJoin("FLIX-8429")}
+                  className="mx-auto mt-5 flex items-center gap-2 text-left"
+                >
+                  <MaterialIcon name="history" size={16} color={colors.primaryContainer} />
+                  <span style={{ color: colors.secondary, fontSize: 12 }}>
+                    Recent room <b style={{ color: colors.onSurface }}>FLIX-8429</b> · Rejoin
+                  </span>
+                </button>
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleJoin("FLIX-8429")}
-              className="px-[10px] py-1 rounded-lg cursor-pointer hover:opacity-85 active:opacity-75 transition-opacity"
-              style={{ backgroundColor: colors.surfaceContainerHighest }}
+            </section>
+
+            <section
+              className="relative flex flex-col justify-between overflow-hidden rounded-xl p-6 shadow-xl md:p-8 lg:col-span-5"
+              style={{ backgroundColor: colors.surfaceContainerLow }}
             >
-              <span
-                className="font-bold"
-                style={{
-                  color: colors.primaryContainer,
-                  fontFamily: typography.labelMd.fontFamily,
-                  fontSize: 12,
-                  lineHeight: "16px",
-                }}
+              <div
+                className="pointer-events-none absolute -bottom-16 -right-16 h-60 w-60 rounded-full blur-2xl"
+                style={{ backgroundColor: `${colors.surfaceContainerHigh}99` }}
+              />
+              <div className="relative">
+                <div className="mb-3 flex items-center justify-between">
+                  <span
+                    className="uppercase"
+                    style={{ color: colors.secondary, fontFamily: typography.labelMd.fontFamily, fontSize: 12, letterSpacing: "0.08em" }}
+                  >
+                    Room Director
+                  </span>
+                </div>
+                <h2
+                  className="mb-2 uppercase"
+                  style={{ color: colors.onSurface, fontFamily: typography.headlineLg.fontFamily, fontSize: 40, lineHeight: "44px", letterSpacing: "0.03em" }}
+                >
+                  Or Host a Party
+                </h2>
+                <p className="mb-6" style={{ color: colors.secondary, fontSize: 14, lineHeight: "20px" }}>
+                  Start your private theater, curate the watchlist, and command synchronized playback.
+                </p>
+
+                <div className="mb-8 space-y-2">
+                  {[
+                    ["group_add", "No Guest Limit", "Invite friends with synchronized playback."],
+                    ["how_to_vote", "Live Swipe Decisions", "Let the group resolve what to watch."],
+                    ["graphic_eq", "Reactions & Audio", "Share reactions in real time."],
+                  ].map(([icon, title, description]) => (
+                    <div key={title} className="flex items-start gap-3 rounded-lg p-3" style={{ backgroundColor: colors.surfaceContainer }}>
+                      <MaterialIcon name={icon} size={20} color={colors.primaryContainer} className="mt-0.5" />
+                      <div>
+                        <div style={{ color: colors.onSurface, fontFamily: typography.headlineSm.fontFamily, fontSize: 14, fontWeight: 600 }}>
+                          {title}
+                        </div>
+                        <div style={{ color: colors.secondary, fontSize: 12, lineHeight: "16px" }}>{description}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={openCreate}
+                  className="btn-press flex w-full items-center justify-center gap-2 rounded-lg px-6 py-4 uppercase"
+                  style={{
+                    backgroundColor: colors.surfaceContainerHigh,
+                    color: colors.onSurface,
+                    fontFamily: typography.labelMd.fontFamily,
+                    fontSize: 12,
+                    letterSpacing: "0.06em",
+                  }}
+                >
+                  <MaterialIcon name="add_circle" size={20} />
+                  <span>Create a Room</span>
+                </button>
+                <p className="mt-2 text-center" style={{ color: colors.secondary, fontSize: 12 }}>
+                  Instant room link copied directly to your clipboard
+                </p>
+              </div>
+            </section>
+          </div>
+
+          <footer
+            className="mt-10 flex flex-col items-center justify-between gap-4 rounded-xl px-5 py-4 md:flex-row"
+            style={{ backgroundColor: colors.surfaceContainerLowest }}
+          >
+            <div className="flex items-center gap-4">
+              <div
+                className="flex h-6 items-center rounded px-2"
+                style={{ backgroundColor: colors.surfaceContainerHighest, color: colors.onSurface, fontFamily: typography.headlineSm.fontFamily, fontSize: 12, fontWeight: 700 }}
               >
-                Rejoin
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* ─── Bottom Actions ─── */}
-        <div className="mt-2 flex flex-col gap-2 lg:col-start-2 lg:row-start-2 lg:mt-0">
-          {/* Enter Lobby (Primary CTA) */}
-          <button
-            type="button"
-            onClick={() => handleJoin()}
-            className="btn-press w-full py-[14px] rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all"
-            style={{
-              backgroundColor: colors.primaryContainer,
-              boxShadow: "0 4px 8px rgba(229, 9, 20, 0.2)",
-            }}
-          >
-            <IonIcon name="enter-outline" size={24} color="#ffffff" />
-            <span
-              className="uppercase font-bold text-white"
-              style={{
-                fontFamily: typography.headlineLg.fontFamily,
-                fontSize: 24,
-                letterSpacing: "2px",
-                lineHeight: "28px",
-              }}
-            >
-              ENTER LOBBY
-            </span>
-          </button>
-
-          {/* Divider */}
-          <div className="flex items-center gap-2 my-1">
-            <div className="flex-1 h-px bg-white/10" />
-            <span
-              className="uppercase font-semibold"
-              style={{
-                fontFamily: typography.labelMd.fontFamily,
-                fontSize: 11,
-                letterSpacing: "1.2px",
-                color: "rgba(255,255,255,0.5)",
-                lineHeight: "14px",
-              }}
-            >
-              OR HOST A PARTY
-            </span>
-            <div className="flex-1 h-px bg-white/10" />
-          </div>
-
-          {/* Create a Room (Secondary CTA) */}
-          <button
-            type="button"
-            onClick={handleCreateRoom}
-            className="btn-press w-full py-3 rounded-xl border flex items-center justify-center gap-2 cursor-pointer transition-all"
-            style={{
-              backgroundColor: colors.surfaceContainerHigh,
-              borderColor: "rgba(255,255,255,0.1)",
-            }}
-          >
-            <FAIcon name="plus" size={20} color={colors.primaryContainer} />
-            <span
-              className="uppercase font-bold text-white"
-              style={{
-                fontFamily: typography.headlineLg.fontFamily,
-                fontSize: 20,
-                letterSpacing: "1.5px",
-                lineHeight: "24px",
-              }}
-            >
-              CREATE A ROOM
-            </span>
-          </button>
-
-          {/* Footer note */}
-          <p
-            className="text-center mt-1"
-            style={{
-              fontSize: 11,
-              color: "rgba(255,255,255,0.5)",
-              lineHeight: "15px",
-            }}
-          >
-            Need to join instead? Ask your party host for their 4-digit or 8-character code.
-          </p>
+                TMDB
+              </div>
+              <p className="max-w-2xl" style={{ color: colors.secondary, fontSize: 12, lineHeight: "16px" }}>
+                This product uses the TMDB API but is not endorsed or certified by TMDB. Film titles, promotional imagery, metadata, and synopses are provided by The Movie Database.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-4">
+              <a href="/rules" className="uppercase hover:opacity-80" style={{ color: colors.secondary, fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}>Party Guidelines</a>
+              <span style={{ color: colors.secondary }}>•</span>
+              <button type="button" onClick={() => setShowHelp(true)} className="uppercase hover:opacity-80" style={{ color: colors.secondary, fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}>Sync Troubleshooting</button>
+            </div>
+          </footer>
         </div>
       </main>
 
-      {/* ─── HELP & INFO MODAL ─── */}
-      {showHelp && (
-        <div
-          className="modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-5"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="help-modal-title"
-        >
-          {/* Tapping the scrim dismisses the modal */}
-          <button
-            type="button"
-            onClick={closeHelp}
-            className="absolute inset-0 w-full h-full cursor-default"
-            aria-label="Close Help & Info"
-          />
+      {showCreate && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+          <button type="button" onClick={closeCreate} className="absolute inset-0 cursor-default" aria-label="Close create room dialog" />
+          <div className="relative w-full max-w-md rounded-xl p-8 shadow-2xl" style={{ backgroundColor: colors.surfaceContainerLow }}>
+            <button type="button" onClick={closeCreate} className="absolute right-4 top-4" aria-label="Close">
+              <IonIcon name="close" size={24} color={colors.secondary} />
+            </button>
+            <span className="uppercase" style={{ color: colors.primaryFixedDim, fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}>Host Wizard</span>
+            <h3 id="create-room-title" className="mb-2 mt-1 uppercase" style={{ color: colors.onSurface, fontFamily: typography.headlineLg.fontFamily, fontSize: 40, lineHeight: "44px" }}>
+              Creating Theater
+            </h3>
+            <p className="mb-6" style={{ color: colors.secondary, fontSize: 14 }}>
+              Your private room is ready for instant deck synchronization.
+            </p>
+            <div className="space-y-4">
+              <div className="rounded-lg p-4" style={{ backgroundColor: colors.surfaceContainer }}>
+                <div className="mb-1 uppercase" style={{ color: colors.secondary, fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}>Your Generated Invite Code</div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="tracking-widest" style={{ color: colors.onSurface, fontFamily: typography.headlineMd.fontFamily, fontSize: 22 }}>{createdCode}</span>
+                  <button type="button" onClick={copyCreatedLink} className="rounded px-3 py-2 uppercase" style={{ backgroundColor: colors.surfaceContainerHigh, color: copied ? colors.primary : colors.onSurface, fontFamily: typography.labelSm.fontFamily, fontSize: 10 }}>
+                    {copied ? "Copied!" : "Copy Link"}
+                  </button>
+                </div>
+              </div>
+              <button type="button" onClick={launchCreatedRoom} className="btn-press flex w-full items-center justify-center gap-2 rounded-lg py-4 uppercase" style={{ backgroundColor: colors.primaryContainer, color: colors.onPrimaryContainer, fontFamily: typography.labelMd.fontFamily, fontSize: 12, boxShadow: "0 0 20px rgba(229,9,20,0.4)" }}>
+                <span>Launch Watch Party Room</span>
+                <MaterialIcon name="play_arrow" size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-          <div
-            className="modal-card relative w-full max-w-[380px] rounded-2xl border p-6 flex flex-col gap-5"
-            style={{
-              backgroundColor: colors.surfaceContainer,
-              borderColor: `${colors.outlineVariant}33`,
-              boxShadow: "0 16px 28px rgba(0, 0, 0, 0.55)",
-            }}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between gap-3">
-              <h2
-                id="help-modal-title"
-                className="flex-1 uppercase text-white"
-                style={{
-                  fontFamily: typography.headlineLg.fontFamily,
-                  fontSize: 22,
-                  letterSpacing: "1.2px",
-                  lineHeight: "26px",
-                }}
-              >
-                HOW SWIPEFLIX WORKS
-              </h2>
-              <button
-                type="button"
-                onClick={closeHelp}
-                className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-80 active:opacity-70 transition-opacity"
-                style={{ backgroundColor: colors.surfaceContainerHigh }}
-                aria-label="Close"
-              >
+      {showHelp && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-5" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+          <button type="button" onClick={() => setShowHelp(false)} className="absolute inset-0 cursor-default" aria-label="Close Help and Information" />
+          <div className="relative w-full max-w-[380px] rounded-2xl border p-6" style={{ backgroundColor: colors.surfaceContainer, borderColor: `${colors.outlineVariant}33`, boxShadow: "0 16px 28px rgba(0,0,0,0.55)" }}>
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 id="help-modal-title" className="uppercase" style={{ color: colors.onSurface, fontFamily: typography.headlineLg.fontFamily, fontSize: 22, letterSpacing: "0.05em" }}>How Swipeflix Works</h2>
+              <button type="button" onClick={() => setShowHelp(false)} className="flex h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: colors.surfaceContainerHigh }} aria-label="Close">
                 <IonIcon name="close" size={18} color={colors.onSurface} />
               </button>
             </div>
-
-            {/* 3-Step Guide */}
             <div className="flex flex-col gap-4">
               {HELP_STEPS.map((step, index) => (
                 <div key={step.title} className="flex items-start gap-3">
-                  <div
-                    className="w-9 h-9 rounded-[10px] border flex items-center justify-center shrink-0"
-                    style={{
-                      backgroundColor: colors.surfaceContainerHigh,
-                      borderColor: `${colors.primaryContainer}4D`,
-                    }}
-                  >
-                    <span
-                      style={{
-                        color: colors.primaryContainer,
-                        fontFamily: typography.headlineLg.fontFamily,
-                        fontSize: 20,
-                        lineHeight: "22px",
-                        letterSpacing: "0.5px",
-                      }}
-                    >
-                      {`0${index + 1}`}
-                    </span>
-                  </div>
-                  <div className="flex-1 flex flex-col gap-[2px]">
-                    <span
-                      className="text-white"
-                      style={{
-                        fontFamily: typography.headlineSm.fontFamily,
-                        fontSize: 15,
-                        lineHeight: "20px",
-                      }}
-                    >
-                      {step.title}
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: typography.bodyMd.fontFamily,
-                        fontSize: 13,
-                        color: "rgba(255,255,255,0.65)",
-                        lineHeight: "18px",
-                      }}
-                    >
-                      {step.description}
-                    </span>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: colors.surfaceContainerHigh, color: colors.primaryContainer, fontFamily: typography.headlineLg.fontFamily }}>{`0${index + 1}`}</div>
+                  <div>
+                    <div style={{ color: colors.onSurface, fontFamily: typography.headlineSm.fontFamily, fontSize: 15 }}>{step.title}</div>
+                    <div style={{ color: colors.secondary, fontSize: 13, lineHeight: "18px" }}>{step.description}</div>
                   </div>
                 </div>
               ))}
             </div>
-
-            {/* Primary CTA */}
-            <button
-              type="button"
-              onClick={closeHelp}
-              className="btn-press w-full py-[13px] rounded-xl flex items-center justify-center mt-[2px] cursor-pointer transition-all"
-              style={{ backgroundColor: colors.primaryContainer }}
-            >
-              <span
-                className="uppercase text-white"
-                style={{
-                  fontFamily: typography.headlineLg.fontFamily,
-                  fontSize: 20,
-                  letterSpacing: "1.5px",
-                  lineHeight: "24px",
-                }}
-              >
-                GOT IT, LET&apos;S WATCH
-              </span>
+            <button type="button" onClick={() => setShowHelp(false)} className="btn-press mt-5 w-full rounded-xl py-3 uppercase" style={{ backgroundColor: colors.primaryContainer, color: colors.onPrimaryContainer, fontFamily: typography.headlineLg.fontFamily, fontSize: 20, letterSpacing: "0.05em" }}>
+              Got it, let&apos;s watch
             </button>
           </div>
         </div>

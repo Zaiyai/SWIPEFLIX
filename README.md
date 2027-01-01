@@ -1,10 +1,15 @@
-# Swipeflix
+<div align="left">
+  <img src="public/logo/Horizontal Header.png" alt="SWIPEFLIX" width="200"/>
+</div><br>
 
-Tinder, but for picking a movie with your friends.
-
-Everyone in a lobby swipes through the same set of trending movies. Swipe right if you'd watch it, left if not. The moment the group agrees on a movie, it shows up on everyone's screen.
+Tinder, but for picking a movie with your friends. <br>
+Everyone in a lobby swipes through the same set of trending movies. <br>
+Swipe right if you'd watch it, left if not. <br>
+The moment the group agrees on a movie, it shows up on everyone's screen.
 
 A web app built with **Next.js** (App Router and TypeScript).
+</div>
+
 
 > **Status:** Design phase. See [CONTEXT.md](./CONTEXT.md) for all decisions made so far.
 
