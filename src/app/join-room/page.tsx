@@ -33,15 +33,44 @@ export default function JoinRoomPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [createdCode, setCreatedCode] = useState("FLIX-9102");
   const [copied, setCopied] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
 
-  const handleJoin = (targetCode?: string) => {
+  const handleJoin = async (targetCode?: string) => {
     const cleanCode = (targetCode ?? code).trim().toUpperCase();
-    if (!cleanCode) return;
-    const qs = new URLSearchParams({
-      code: cleanCode,
-      nick: nick.trim() || "Guest Explorer",
-    });
-    router.push(`/guest-lobby?${qs.toString()}`);
+    if (!cleanCode || isSubmitting) return;
+    setJoinError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(cleanCode)}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nickname: nick.trim() || "Guest Explorer" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setJoinError(data.error || "Unable to join room.");
+        return;
+      }
+      const qs = new URLSearchParams({
+        code: data.room.code,
+        nick: data.player.nickname,
+      });
+      if (data.room.status === "playing") {
+        router.push(`/swiping?${qs.toString()}`);
+      } else if (data.room.status === "finished") {
+        router.push(`/results?${qs.toString()}`);
+      } else if (data.player.isHost) {
+        router.push(`/lobby?${qs.toString()}`);
+      } else {
+        router.push(`/guest-lobby?${qs.toString()}`);
+      }
+    } catch {
+      setJoinError("Network error while joining room.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -65,17 +94,40 @@ export default function JoinRoomPage() {
     setCode("FLIX-8429");
   };
 
-  const openCreate = () => {
-    setCreatedCode(makeRoomCode());
+  const openCreate = async () => {
+    if (isCreating) return;
+    setIsCreating(true);
+    setJoinError(null);
     setCopied(false);
-    setShowCreate(true);
+    try {
+      const res = await fetch("/api/rooms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nickname: nick.trim() || "Host" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setJoinError(data.error || "Could not create room.");
+        return;
+      }
+      setCreatedCode(data.room.code);
+      setShowCreate(true);
+    } catch {
+      setJoinError("Network error while creating room.");
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const closeCreate = () => setShowCreate(false);
 
   const copyCreatedLink = async () => {
     try {
-      await navigator.clipboard?.writeText(`https://swipeflix.app/party/${createdCode}`);
+      const shareUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/join-room?code=${createdCode}`
+          : createdCode;
+      await navigator.clipboard?.writeText(shareUrl);
     } catch {
       // Copy may be blocked by browser permissions; the code remains selectable.
     }
@@ -85,7 +137,7 @@ export default function JoinRoomPage() {
   const launchCreatedRoom = () => {
     const qs = new URLSearchParams({
       code: createdCode,
-      nick: nick.trim() || "Guest Explorer",
+      nick: nick.trim() || "Host",
     });
     router.push(`/lobby?${qs.toString()}`);
   };
@@ -256,10 +308,25 @@ export default function JoinRoomPage() {
                     </div>
                   </div>
 
+                  {joinError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border px-3 py-2 text-xs"
+                      style={{
+                        backgroundColor: "rgba(229,9,20,0.12)",
+                        borderColor: "rgba(229,9,20,0.4)",
+                        color: colors.primary,
+                      }}
+                    >
+                      {joinError}
+                    </p>
+                  )}
+
                   <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row">
                     <button
                       type="submit"
-                      className="btn-press flex flex-1 items-center justify-center gap-2 rounded-lg px-8 py-4 uppercase"
+                      disabled={isSubmitting}
+                      className="btn-press flex flex-1 items-center justify-center gap-2 rounded-lg px-8 py-4 uppercase disabled:opacity-60"
                       style={{
                         backgroundColor: colors.primaryContainer,
                         color: colors.onPrimaryContainer,
@@ -269,7 +336,7 @@ export default function JoinRoomPage() {
                         letterSpacing: "0.06em",
                       }}
                     >
-                      <span>Join Room</span>
+                      <span>{isSubmitting ? "Joining..." : "Join Room"}</span>
                       <IonIcon name="arrow-forward" size={18} />
                     </button>
                   </div>

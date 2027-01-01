@@ -1,69 +1,39 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { MaterialIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
 
-// ─── Mock Results Data (mirrors sample.ts MatchScreen) ───
-const WINNER = {
-  title: "Dune: Part Two",
-  year: "2024",
-  runtime: "2h 46m",
-  rating: "8.5",
-  cert: "PG-13",
-  genres: "Sci-Fi, Adventure",
-  votes: 4,
-  totalVotes: 4,
-  poster:
-    "https://lh3.googleusercontent.com/aida-public/AB6AXuCrSzkuCGtfnr1tEbiQMetmdEuX7_PVVoIvJYnKXb_7e1-egvhrhwYq3CjL6BPtwuazG4B7meC0EvJVIPGL9ETleDC4JqWEZQRfvp6Wnduwq37Acwm-nOpQVES-bihZCC3Sr-nYIV26GaJzgHJ1TNLwjcHoKVupPO8-MZ07rravZFocXryePySUAKYQrEl2GDSAShBaPb0N3ze9FWGRTvXCib1CIYh5w0OA3YMWk1c",
-};
-
-interface RunnerUp {
+interface ResultMovie {
   rank: number;
+  id: number;
   title: string;
   year: string;
+  runtime: string;
+  rating: string;
+  cert: string;
+  genres: string;
   votes: number;
   totalVotes: number;
-  detail: string;
   poster: string;
+  isUnanimous?: boolean;
 }
 
-const RUNNER_UPS: RunnerUp[] = [
-  {
-    rank: 2,
-    title: "Oppenheimer",
-    year: "2023",
-    votes: 3,
-    totalVotes: 4,
-    detail: "Alex, Jordan, Maya",
-    poster:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuBoXpCdnXghw9DQVHS-2aEUnm0U-mhIYtm6RCOV13WPWElmNBaF49RAhQvYRrtkvrDOCu7s6kzoSKX4own9iXHDKVyUhY56QGFFORCvcRc8g1EJ0YabUfaD5gemtbHJ0AedptvXDtZzC56tLRPubwHgJaVbUeMNUUACWP-ZWJ3R88kAFoPHQeNQZ0ZfOxRD2k0wCrF_Uu-_BF6z2pEue05WrBo_0C9edH8f-KZfnSI",
-  },
-  {
-    rank: 3,
-    title: "Past Lives",
-    year: "2023",
-    votes: 3,
-    totalVotes: 4,
-    detail: "Drama, Romance",
-    poster:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuBk9w9Hl7Mv-5pNS34Tzg5LK_r6abxm3xzCbgu7l4CCOlJEAstFn4eRW2XUSGNlfNG6emeQhm7BAE6Iz8GRO9VZktd_jtAtaH9kNZX8_DtpN-Z-r6AZv6aIFWZHGWOWvvhQ0O2RycHQeIPUD-1eiu1quGfNUXcPSnjRNUngwh0pkovCAdabsgZ8iyVnl94q8jipoIUDjUeaAq-kh-_Olm1SD6hWB2-j-GiUGJgm1aE",
-  },
-  {
-    rank: 4,
-    title: "Across the Spider-Verse",
-    year: "2023",
-    votes: 2,
-    totalVotes: 4,
-    detail: "Animation, Action",
-    poster:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDF-RijCMmCz6RqFj3SetvwkttIwK4y1Wrgg8DPdZUphryQQp1NnV8xWDP3ypXRzlA_2T1eIAcHgUkuDIxmto64olnAw3DsBDzWzB58amNOUtjUnYjRTzLf2towfVyq5-Y_Yns9zEZOA5l0qyHM5zaEWVq6g-fUDoDFhbOMkB3DScaBlOQdiemDRJuWfJo7kYM3XPbRrEK8K2eprk5eqCwAlEs6pICeQ-mZntvdCX4",
-  },
-];
-
-const TOTAL_PLAYERS = 4;
+const FALLBACK_WINNER: ResultMovie = {
+  rank: 1,
+  id: 0,
+  title: "Loading...",
+  year: "—",
+  runtime: "—",
+  rating: "—",
+  cert: "NR",
+  genres: "Trending",
+  votes: 0,
+  totalVotes: 1,
+  poster: "",
+};
 
 function ResultsContent() {
   const { colors, typography } = useTheme();
@@ -75,13 +45,37 @@ function ResultsContent() {
   const limitParam = searchParams.get("limit");
   const modeParam = searchParams.get("mode");
 
+  const [winner, setWinner] = useState<ResultMovie>(FALLBACK_WINNER);
+  const [runnerUps, setRunnerUps] = useState<ResultMovie[]>([]);
+  const [totalPlayers, setTotalPlayers] = useState(1);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/rooms/${encodeURIComponent(roomCode)}/results`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.winner) setWinner(data.winner);
+        if (Array.isArray(data.runnerUps)) setRunnerUps(data.runnerUps);
+        if (typeof data.totalPlayers === "number") {
+          setTotalPlayers(Math.max(1, data.totalPlayers));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [roomCode]);
+
   const bebas = typography.headlineLg.fontFamily;
   const spaceBold = typography.headlineMd.fontFamily;
   const spaceSemibold = typography.headlineSm.fontFamily;
   const inter = typography.bodyMd.fontFamily;
 
   const winnerConsensus = Math.round(
-    (WINNER.votes / WINNER.totalVotes) * 100
+    (winner.votes / Math.max(1, winner.totalVotes)) * 100
   );
 
   const buildQueryString = () => {
@@ -169,7 +163,7 @@ function ResultsContent() {
                   lineHeight: "16px",
                 }}
               >
-                {TOTAL_PLAYERS}/{TOTAL_PLAYERS}
+                {totalPlayers}/{totalPlayers}
               </span>
             </div>
           </>
@@ -251,7 +245,7 @@ function ResultsContent() {
                 className="font-bold text-white"
                 style={{ fontFamily: spaceBold }}
               >
-                {TOTAL_PLAYERS}
+                {totalPlayers}
               </strong>{" "}
               players swiped right on the champion
             </p>
@@ -270,8 +264,8 @@ function ResultsContent() {
               {/* Poster hero */}
               <div className="w-full h-[320px] bg-[#0c0e14] relative">
                 <img
-                  src={WINNER.poster}
-                  alt={WINNER.title}
+                  src={winner.poster || undefined}
+                  alt={winner.title}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
 
@@ -327,7 +321,7 @@ function ResultsContent() {
                         lineHeight: "16px",
                       }}
                     >
-                      {WINNER.rating}
+                      {winner.rating}
                     </span>
                     <span
                       style={{
@@ -352,7 +346,7 @@ function ResultsContent() {
                     }}
                   >
                     <div className="flex items-center gap-[2px]">
-                      {Array.from({ length: TOTAL_PLAYERS }).map((_, idx) => (
+                      {Array.from({ length: totalPlayers }).map((_, idx) => (
                         <MaterialIcon
                           key={idx}
                           name="favorite"
@@ -371,7 +365,7 @@ function ResultsContent() {
                         letterSpacing: "1px",
                       }}
                     >
-                      {WINNER.votes} / {WINNER.totalVotes} VOTES (
+                      {winner.votes} / {winner.totalVotes} VOTES (
                       {winnerConsensus}%)
                     </span>
                   </div>
@@ -390,7 +384,7 @@ function ResultsContent() {
                       letterSpacing: "0.8px",
                     }}
                   >
-                    {WINNER.title}
+                    {winner.title}
                   </h2>
                   <span
                     className="font-medium shrink-0"
@@ -401,7 +395,7 @@ function ResultsContent() {
                       color: "#ac888b",
                     }}
                   >
-                    {WINNER.year}
+                    {winner.year}
                   </span>
                 </div>
 
@@ -415,7 +409,7 @@ function ResultsContent() {
                         lineHeight: "14px",
                       }}
                     >
-                      {WINNER.cert}
+                      {winner.cert}
                     </span>
                   </div>
                   <span
@@ -427,7 +421,7 @@ function ResultsContent() {
                       color: "#ac888b",
                     }}
                   >
-                    {WINNER.runtime}
+                    {winner.runtime}
                   </span>
                   <span
                     className="shrink-0"
@@ -449,7 +443,7 @@ function ResultsContent() {
                       color: "#ac888b",
                     }}
                   >
-                    {WINNER.genres}
+                    {winner.genres}
                   </span>
                 </div>
 
@@ -485,7 +479,7 @@ function ResultsContent() {
                         color: "#e50914",
                       }}
                     >
-                      {WINNER.votes} of {WINNER.totalVotes} Swiped Right
+                      {winner.votes} of {winner.totalVotes} Swiped Right
                     </span>
                   </div>
                 </div>
@@ -578,10 +572,10 @@ function ResultsContent() {
             </div>
 
             <div className="flex flex-col gap-[10px]">
-              {RUNNER_UPS.map((movie) => {
-                const isContender = movie.votes >= 3;
+              {runnerUps.map((movie) => {
+                const isContender = movie.votes >= Math.ceil(movie.totalVotes / 2);
                 const percent = Math.round(
-                  (movie.votes / movie.totalVotes) * 100
+                  (movie.votes / Math.max(1, movie.totalVotes)) * 100
                 );
 
                 return (
@@ -692,7 +686,7 @@ function ResultsContent() {
                               color: "#ac888b",
                             }}
                           >
-                            {movie.detail}
+                            {movie.genres}
                           </span>
                         </div>
                       </div>

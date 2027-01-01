@@ -7,7 +7,7 @@ import Header from "@/components/Header";
 import { IonIcon, MaterialIcon } from "@/components/Icons";
 import { useTheme } from "@/theme/ThemeProvider";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 interface Player {
   name: string;
@@ -29,16 +29,52 @@ function GuestLobbyContent() {
   const [copyToast, setCopyToast] = useState({ visible: false, trigger: 0 });
 
   const limitParam = searchParams.get("limit");
-  const deckSize = limitParam ? parseInt(limitParam, 10) || 20 : 20;
-  const gameMode =
-    searchParams.get("mode") === "all-deck" ? "all-deck" : "first-match";
-
-  const players: Player[] = [
+  const [deckSize, setDeckSize] = useState<number>(
+    limitParam ? parseInt(limitParam, 10) || 20 : 20
+  );
+  const [gameMode, setGameMode] = useState<"first-match" | "all-deck">(
+    searchParams.get("mode") === "all-deck" ? "all-deck" : "first-match"
+  );
+  const [players, setPlayers] = useState<Player[]>([
     { name: userNick, initial: userInitial, isHost: false, status: "Ready" },
-    { name: "Jordan", initial: "J", isHost: true, status: "Host" },
-    { name: "Sam", initial: "S", isHost: false, status: "Ready" },
-    { name: "Maya", initial: "M", isHost: false, status: "Ready" },
-  ];
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    const pollRoom = async () => {
+      try {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(roomCode)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        if (!active) return;
+        if (Array.isArray(data.players) && data.players.length > 0) {
+          setPlayers(data.players);
+        }
+        if (data.room) {
+          setDeckSize(data.room.deckSize);
+          setGameMode(data.room.endMode);
+          if (data.room.status === "playing") {
+            const qs = new URLSearchParams({ code: roomCode, nick: userNick });
+            router.replace(`/swiping?${qs.toString()}`);
+          } else if (data.room.status === "finished") {
+            const qs = new URLSearchParams({ code: roomCode, nick: userNick });
+            router.replace(`/results?${qs.toString()}`);
+          }
+        }
+      } catch {
+        // Retry on next poll interval
+      }
+    };
+
+    pollRoom();
+    const timer = setInterval(pollRoom, 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [roomCode, router, userNick]);
 
   const copyLink = useCallback(() => {
     if (
@@ -55,8 +91,15 @@ function GuestLobbyContent() {
     setCopyToast((current) => ({ ...current, visible: false }));
   }, []);
 
-  const handleLeaveRoom = () => {
+  const handleLeaveRoom = async () => {
     setShowExitModal(false);
+    try {
+      await fetch(`/api/rooms/${encodeURIComponent(roomCode)}/leave`, {
+        method: "POST",
+      });
+    } catch {
+      // Best-effort leave notification
+    }
     router.replace("/join-room");
   };
 
@@ -120,7 +163,7 @@ function GuestLobbyContent() {
                   fontSize: 12,
                 }}
               >
-                4/4
+                {players.length}/8
               </span>
             </div>
 
@@ -322,7 +365,7 @@ function GuestLobbyContent() {
                     color: "rgba(255, 255, 255, 0.8)",
                   }}
                 >
-                  4 of 8 Ready
+                  {players.length} of 8 Ready
                 </span>
               </div>
             </div>
@@ -499,7 +542,7 @@ function GuestLobbyContent() {
                       color: "rgba(255, 255, 255, 0.7)",
                     }}
                   >
-                    Seat 5
+                    Seat {players.length + 1}
                   </span>
                   <span
                     className="uppercase"

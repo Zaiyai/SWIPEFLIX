@@ -13,54 +13,21 @@ import Header from "@/components/Header";
 import { useTheme } from "@/theme/ThemeProvider";
 import { MaterialIcon } from "@/components/Icons";
 
-// --- Mock Data (mirrors sample.ts MOVIES_DATABASE) ---
-const MOVIES_DATABASE = [
-  {
-    id: "dune-2",
-    title: "Dune: Part Two",
-    year: "2024",
-    runtime: "2h 46m",
-    rating: "8.6",
-    votesCount: "12.4k TMDB votes",
-    cert: "PG-13",
-    genres: ["Sci-Fi", "Adventure", "Action Drama"],
-    director: "Denis Villeneuve",
-    synopsis:
-      "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, he endeavors to prevent a terrible future only he can foresee.",
-    cast: [
-      { name: "Timothée Chalamet", init: "TC" },
-      { name: "Zendaya", init: "ZD" },
-      { name: "Rebecca Ferguson", init: "RF" },
-      { name: "Javier Bardem", init: "JB" },
-    ],
-    poster:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuAyMCiKZaCXhc2wya3QX5QEeA-VTY65jZGNb_pXnVidj4CrE3Sx0yZXpDnJSx-wmxNerniLchy0C4zf-FD8_k8xNNgzvGXob5PYHZZnZyczDS2jh2Ppb_3pyVEBWDGHgveOUFg8i4dW7vMPE711czbBS4r5e-H_oKlUFY_Fe5hkpK1hVCOX7zvmQetPr38tPY_cFS91EP5fafLtyTNe1IrbPoSQPAdRMSs0HcYVP-E",
-    bgImg:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDN5NAAhuKeohyBJmjUsreN7oowBNGm_In_ftzNl8Rq16CUqvQjxWN7wHSfepX9YfD3Bu947Y3JWYjWf7mZoPw7Kepba0yfG3EFBtt-8F1wZdOGhp5tdh8g3eNgyquk3ieD-V6IRbOnVqIglT1yGsXsmWLkp0ScTtKAsJqI_nXeKG3PlaJbXJ544WR8orX8402YB9Q6SkWcVl8F2h-HYa6Nt1UVAF6rvQ1ymJrRFXc",
-  },
-  {
-    id: "challengers",
-    title: "Challengers",
-    year: "2024",
-    runtime: "2h 11m",
-    rating: "7.7",
-    votesCount: "8.1k TMDB votes",
-    cert: "R",
-    genres: ["Drama", "Romance", "Sport"],
-    director: "Luca Guadagnino",
-    synopsis:
-      "Tashi, a tennis player turned coach, has transformed her husband into a grand slam champion. To jolt him out of a losing streak, she enters him into a challenger event where he faces her former flame.",
-    cast: [
-      { name: "Zendaya", init: "ZD" },
-      { name: "Josh O'Connor", init: "JO" },
-      { name: "Mike Faist", init: "MF" },
-    ],
-    poster:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCsXmxLAon0EJaWUIi1kco22iZDuZiePNrCqyTx3IZETpwbRstLR8ojne6GLmkfG43t3GwWkjze7JFShq-6jidYsb-aJcmMMqazmKgQV_Z4rsV2cSKB436dLBkWAGfJ09k07XCMjvAcAp6yulXtyHecz4GtxIUW6cJxuPHax6s6b12mk_P4b7jIDtZBrXqUwMWqcuz9CZF0_z8LTwzSYeM5kksQ6SQO9HN4wxgM6R8",
-    bgImg:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCsXmxLAon0EJaWUIi1kco22iZDuZiePNrCqyTx3IZETpwbRstLR8ojne6GLmkfG43t3GwWkjze7JFShq-6jidYsb-aJcmMMqazmKgQV_Z4rsV2cSKB436dLBkWAGfJ09k07XCMjvAcAp6yulXtyHecz4GtxIUW6cJxuPHax6s6b12mk_P4b7jIDtZBrXqUwMWqcuz9CZF0_z8LTwzSYeM5kksQ6SQO9HN4wxgM6R8",
-  },
-] as const;
+interface MovieItem {
+  id: number | string;
+  title: string;
+  year: string;
+  runtime: string;
+  rating: string;
+  votesCount: string;
+  cert: string;
+  genres: string[];
+  director: string;
+  synopsis: string;
+  cast: { name: string; init: string }[];
+  poster: string;
+  bgImg: string;
+}
 
 type SwipeDirection = "pass" | "watch";
 type CardMotionMode = "idle" | "drag" | "spring" | "commit" | "reset";
@@ -81,6 +48,9 @@ function SwipingContent() {
 
   // Safe SSR initial dimensions (renders 370x555 card cleanly before hydration)
   const [viewport, setViewport] = useState({ width: 402, height: 844 });
+  const [deck, setDeck] = useState<MovieItem[]>([]);
+  const [isLoadingDeck, setIsLoadingDeck] = useState(true);
+  const [playerCount, setPlayerCount] = useState(1);
   const [movieIdx, setMovieIdx] = useState(0);
   const [isDetailsView, setIsDetailsView] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -125,9 +95,58 @@ function SwipingContent() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    let initialized = false;
+
+    const syncRoom = async () => {
+      try {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(roomCode)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        if (!active) return;
+
+        if (Array.isArray(data.players)) {
+          setPlayerCount(Math.max(1, data.players.length));
+        }
+
+        if (data.room?.status === "finished") {
+          const qs = new URLSearchParams({ code: roomCode, nick: userNick });
+          if (limitParam) qs.set("limit", limitParam);
+          if (modeParam) qs.set("mode", modeParam);
+          router.replace(`/results?${qs.toString()}`);
+          return;
+        }
+
+        if (!initialized && Array.isArray(data.deck) && data.deck.length > 0) {
+          initialized = true;
+          setDeck(data.deck);
+          const swipedCount = Array.isArray(data.swipedMovieIds)
+            ? data.swipedMovieIds.length
+            : 0;
+          setMovieIdx(swipedCount);
+          setIsLoadingDeck(false);
+        } else if (!initialized && data.room?.status === "lobby") {
+          setIsLoadingDeck(false);
+        }
+      } catch {
+        if (!initialized) setIsLoadingDeck(false);
+      }
+    };
+
+    syncRoom();
+    const timer = setInterval(syncRoom, 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [limitParam, modeParam, roomCode, router, userNick]);
+
   const compactHeader = viewport.width < 420;
-  const movie = MOVIES_DATABASE[movieIdx % MOVIES_DATABASE.length];
-  const nextMovie = MOVIES_DATABASE[(movieIdx + 1) % MOVIES_DATABASE.length];
+  const movie = deck[movieIdx];
+  const nextMovie = deck[movieIdx + 1];
 
   // Responsive card sizing so the whole arena fits on short screens
   const dockReserve = 150;
@@ -157,18 +176,30 @@ function SwipingContent() {
 
   const commitSwipe = useCallback(
     (direction: SwipeDirection) => {
-      if (isCommittingRef.current) return;
+      if (isCommittingRef.current || !movie) return;
       isCommittingRef.current = true;
       setIsDragging(false);
 
+      const currentMovieId = movie.id;
       const distance = Math.max(cardWidth * 1.6, viewport.width);
       setCardMode("commit");
       setDragX(direction === "pass" ? -distance : distance);
 
+      const swipePromise = fetch(
+        `/api/rooms/${encodeURIComponent(roomCode)}/swipe`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ movieId: currentMovieId, direction }),
+        }
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+
       if (commitTimerRef.current) clearTimeout(commitTimerRef.current);
-      commitTimerRef.current = setTimeout(() => {
-        if (direction === "watch") {
-          // Unanimous match reached – celebrate on the results screen.
+      commitTimerRef.current = setTimeout(async () => {
+        const result = await swipePromise;
+        if (result?.status === "finished") {
           const qs = new URLSearchParams();
           qs.set("code", roomCode);
           qs.set("nick", userNick);
@@ -184,6 +215,7 @@ function SwipingContent() {
       cardWidth,
       limitParam,
       modeParam,
+      movie,
       resetCard,
       roomCode,
       router,
@@ -418,7 +450,7 @@ function SwipingContent() {
                   lineHeight: "16px",
                 }}
               >
-                4/4
+                {playerCount}/8
               </span>
               {!compactHeader && (
                 <span
@@ -483,6 +515,29 @@ function SwipingContent() {
         </div>
 
         {/* CARD ARENA */}
+        {isLoadingDeck ? (
+          <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-3">
+            <div
+              className="w-10 h-10 rounded-full border-2 border-t-transparent animate-spin"
+              style={{ borderColor: `${colors.primaryContainer} transparent ${colors.primaryContainer} ${colors.primaryContainer}` }}
+            />
+            <p className="text-sm text-white/70">Loading trending movies from TMDB...</p>
+          </div>
+        ) : !movie ? (
+          <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-3">
+            <p
+              className="text-2xl text-white uppercase"
+              style={{ fontFamily: typography.headlineLg.fontFamily, letterSpacing: "1px" }}
+            >
+              {deck.length === 0 ? "Waiting for Host to Start" : "Deck Complete!"}
+            </p>
+            <p className="text-sm text-white/60 max-w-xs">
+              {deck.length === 0
+                ? "The room deck hasn't been generated yet."
+                : "Waiting for the rest of your watch party to finish swiping..."}
+            </p>
+          </div>
+        ) : (
         <div className="flex-1 w-full flex items-center justify-center px-4 pt-1 relative z-10 min-h-0">
           <div
             className="relative"
@@ -499,6 +554,7 @@ function SwipingContent() {
                 transform: "translateY(-20px) scale(0.88)",
               }}
             />
+            {nextMovie && (
             <div
               className="pointer-events-none absolute top-0 left-0 rounded-[24px] overflow-hidden"
               style={{
@@ -520,6 +576,7 @@ function SwipingContent() {
                 style={{ backgroundColor: "rgba(0,0,0,0.65)" }}
               />
             </div>
+            )}
 
             {/* THE MAIN ACTIVE CARD */}
             <div
@@ -774,7 +831,7 @@ function SwipingContent() {
                           lineHeight: "16px",
                         }}
                       >
-                        4/4
+                        {playerCount}/8
                       </span>
                     </div>
                   </div>
@@ -856,7 +913,7 @@ function SwipingContent() {
                             letterSpacing: "0.5px",
                           }}
                         >
-                          4/4 Connected
+                          {playerCount}/8 Connected
                         </span>
                       </div>
                     </div>
@@ -1213,6 +1270,7 @@ function SwipingContent() {
             </div>
           </div>
         </div>
+        )}
 
         {/* CONTROLS DOCK */}
         <div className="w-full max-w-[448px] lg:max-w-[760px] mx-auto px-4 pt-3 pb-4 flex flex-col items-center gap-2.5 relative z-20 shrink-0">

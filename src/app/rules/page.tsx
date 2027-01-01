@@ -68,7 +68,16 @@ function RulesContent() {
     copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    try {
+      await fetch(`/api/rooms/${encodeURIComponent(roomCode)}/rules`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deckSize: limit, endMode: mode }),
+      });
+    } catch {
+      // Fall back to query params if offline
+    }
     setSavedAlert(true);
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {

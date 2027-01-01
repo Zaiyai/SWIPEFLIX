@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CopyLinkToast from "@/components/CopyLinkToast";
 import Header from "@/components/Header";
@@ -25,18 +25,57 @@ function LobbyContent() {
 
   const [showExitModal, setShowExitModal] = useState(false);
   const [copyToast, setCopyToast] = useState({ visible: false, trigger: 0 });
+  const [isStarting, setIsStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const limitParam = searchParams.get("limit");
   const modeParam = searchParams.get("mode");
-  const deckSize = limitParam ? parseInt(limitParam, 10) || 20 : 20;
-  const gameMode = modeParam === "all-deck" ? "all-deck" : "first-match";
-
-  const players: Player[] = [
+  const [deckSize, setDeckSize] = useState<number>(
+    limitParam ? parseInt(limitParam, 10) || 20 : 20
+  );
+  const [gameMode, setGameMode] = useState<"first-match" | "all-deck">(
+    modeParam === "all-deck" ? "all-deck" : "first-match"
+  );
+  const [players, setPlayers] = useState<Player[]>([
     { name: userNick, initial: userInitial, isHost: true, status: "Host" },
-    // { name: "Jordan", initial: "J", isHost: false, status: "Ready" },
-    // { name: "Sam", initial: "S", isHost: false, status: "Ready" },
-    // { name: "Maya", initial: "M", isHost: false, status: "Ready" },
-  ];
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    const pollRoom = async () => {
+      try {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(roomCode)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        if (!active) return;
+        if (Array.isArray(data.players) && data.players.length > 0) {
+          setPlayers(data.players);
+        }
+        if (data.room) {
+          setDeckSize(data.room.deckSize);
+          setGameMode(data.room.endMode);
+          if (data.room.status === "playing") {
+            const qs = new URLSearchParams({ code: roomCode, nick: userNick });
+            router.replace(`/swiping?${qs.toString()}`);
+          } else if (data.room.status === "finished") {
+            const qs = new URLSearchParams({ code: roomCode, nick: userNick });
+            router.replace(`/results?${qs.toString()}`);
+          }
+        }
+      } catch {
+        // Retry on next poll interval
+      }
+    };
+
+    pollRoom();
+    const timer = setInterval(pollRoom, 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [roomCode, router, userNick]);
 
   const copyLink = useCallback(() => {
     if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
@@ -59,18 +98,43 @@ function LobbyContent() {
     router.push(`/rules?${qs.toString()}`);
   };
 
-  const handleStartSwiping = () => {
-    const qs = new URLSearchParams({
-      code: roomCode,
-      nick: userNick,
-      limit: deckSize.toString(),
-      mode: gameMode,
-    });
-    router.push(`/swiping?${qs.toString()}`);
+  const handleStartSwiping = async () => {
+    if (isStarting) return;
+    setIsStarting(true);
+    setStartError(null);
+    try {
+      const res = await fetch(
+        `/api/rooms/${encodeURIComponent(roomCode)}/start`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setStartError(data.error || "Could not start the game.");
+        setIsStarting(false);
+        return;
+      }
+      const qs = new URLSearchParams({
+        code: roomCode,
+        nick: userNick,
+        limit: deckSize.toString(),
+        mode: gameMode,
+      });
+      router.push(`/swiping?${qs.toString()}`);
+    } catch {
+      setStartError("Network error while starting game.");
+      setIsStarting(false);
+    }
   };
 
-  const handleLeaveRoom = () => {
+  const handleLeaveRoom = async () => {
     setShowExitModal(false);
+    try {
+      await fetch(`/api/rooms/${encodeURIComponent(roomCode)}/leave`, {
+        method: "POST",
+      });
+    } catch {
+      // Best-effort leave notification
+    }
     router.replace("/join-room");
   };
 
@@ -541,10 +605,24 @@ function LobbyContent() {
 
           {/* ─── 4. START SWIPING CTA ─── */}
           <div className="flex flex-col gap-2 pt-1 lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[480px]">
+            {startError && (
+              <p
+                role="alert"
+                className="rounded-lg border px-3 py-2 text-center text-xs"
+                style={{
+                  backgroundColor: "rgba(229,9,20,0.12)",
+                  borderColor: "rgba(229,9,20,0.4)",
+                  color: colors.primary,
+                }}
+              >
+                {startError}
+              </p>
+            )}
             <button
               type="button"
+              disabled={isStarting}
               onClick={handleStartSwiping}
-              className="w-full min-h-[56px] py-[14px] px-6 rounded-[16px] flex items-center justify-center gap-2 transition-all active:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[56px] py-[14px] px-6 rounded-[16px] flex items-center justify-center gap-2 transition-all active:opacity-90 active:scale-[0.98] disabled:opacity-60"
               style={{
                 backgroundColor: colors.primaryContainer,
                 boxShadow: "0 6px 12px rgba(229, 9, 20, 0.35)",
@@ -557,7 +635,7 @@ function LobbyContent() {
                   letterSpacing: "1.5px",
                 }}
               >
-                START SWIPING
+                {isStarting ? "LOADING DECK..." : "START SWIPING"}
               </span>
               <IonIcon name="arrow-forward" size={20} color="#ffffff" />
             </button>
