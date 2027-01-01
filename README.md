@@ -1,10 +1,15 @@
-# Swipeflix
+<div align="left">
+  <img src="public/logo/Horizontal Header.png" alt="SWIPEFLIX" width="200"/>
+</div><br>
 
-Tinder, but for picking a movie with your friends.
+Tinder, but for picking a movie with your friends. <br>
+Everyone in a lobby swipes through the same set of trending movies. <br>
+Swipe right if you'd watch it, left if not. <br>
+The moment the group agrees on a movie, it shows up on everyone's screen.
 
-Everyone in a lobby swipes through the same set of trending movies. Swipe right if you'd watch it, left if not. The moment the group agrees on a movie, it shows up on everyone's screen.
+A web app built with **Next.js** (App Router and TypeScript).
+</div>
 
-Built with React Native (Expo) for **web, Android and iOS** from a single codebase.
 
 > **Status:** Design phase. See [CONTEXT.md](./CONTEXT.md) for all decisions made so far.
 
@@ -20,63 +25,61 @@ Built with React Native (Expo) for **web, Android and iOS** from a single codeba
 
 | Layer | Choice |
 |---|---|
-| App | React Native, Expo (managed), Expo Router |
-| Gestures | react-native-gesture-handler, react-native-reanimated |
-| Backend | Supabase (Realtime, Presence, Postgres with RLS, anonymous auth) |
-| Server logic | Supabase Edge Functions (TMDB fetch, deck building, limit enforcement) |
+| App | Next.js (App Router), TypeScript |
+| Styling | Tailwind CSS with tokens from [DESIGN.md](./DESIGN.md) |
+| Gestures | Pointer Events and CSS transforms/transitions |
+| Backend | Neon Postgres, accessed through the Next.js server layer |
+| Server logic | Next.js route handlers/server-side code (TMDB fetch, deck building, limit enforcement) |
 | Match detection | Postgres function or trigger (server-side, atomic) |
 | Movie data | [TMDB](https://www.themoviedb.org/) trending |
 
 ## Getting started
 
-> The project isn't scaffolded yet. These are the intended steps.
+> The backend isn't wired up yet. These are the intended steps.
 
 ```bash
-# Create the Expo app
-npx create-expo-app swipeflix
+# Create the Next.js app
+npx create-next-app@latest swipeflix
 cd swipeflix
 
-# Install core dependencies
-npx expo install react-native-gesture-handler react-native-reanimated expo-router
-npm install @supabase/supabase-js
+# Install the Neon serverless Postgres driver
+npm install @neondatabase/serverless
 
 # Run
-npx expo start        # then press w (web), a (Android) or i (iOS)
+npm run dev        # then open http://localhost:3000
 ```
 
 ### Environment
 
-Create a `.env` file for the client:
+Create a `.env.local` file for the local Next.js server:
 
 ```
-EXPO_PUBLIC_SUPABASE_URL=your-project-url
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+TMDB_API_KEY=your-tmdb-key
 ```
 
-The TMDB API key is **never** put in the client. Store it as a Supabase Edge Function secret:
-
-```bash
-supabase secrets set TMDB_API_KEY=your-tmdb-key
-```
+`DATABASE_URL` and `TMDB_API_KEY` are server-only values. Do not prefix either with
+`NEXT_PUBLIC_`, and never expose them to browser code.
 
 ## Planned structure
 
 ```
-app/                 Expo Router screens (home, lobby, game, results)
-components/          Swipe card, flip card, player list
-lib/                 Supabase client, hooks
-supabase/
-  functions/         Edge Functions (create-game, start-game)
-  migrations/        Tables, RLS policies, match-detection function
+src/app/            Next.js App Router pages (home, lobby, game, results)
+src/components/     Swipe card, flip card, player list
+src/theme/          Design tokens and theme provider
+src/lib/            Neon database client, queries, and server-side helpers
+src/app/api/        Route handlers (create-game, start-game, votes, lobby state)
+db/
+  migrations/       Tables, constraints, and match-detection function
 ```
 
 ## Roadmap
 
-- [ ] Scaffold Expo app and Supabase project
-- [ ] Database schema and RLS policies
-- [ ] Lobby: create, join by code, presence
-- [ ] Edge Function: build deck from TMDB trending
-- [ ] Swipe card UI with flip, working on touch and mouse
+- [ ] Scaffold Next.js app and Neon project
+- [ ] Database schema, constraints, and server-side authorization
+- [ ] Lobby: create, join by code, and active-player tracking
+- [ ] Server route: build deck from TMDB trending
+- [ ] Swipe card UI with flip, working with pointer, touch and mouse input
 - [ ] Match detection and end-of-game logic
 - [ ] Result screen
 - [ ] Resolve open questions in CONTEXT.md (ties, backgrounding grace period, minimum players)
